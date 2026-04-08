@@ -28,7 +28,6 @@ export default function HomePage() {
                 A bright new ordering experience for your Zomato-style app.
               </p>
             </div>
-
             <div className="flex flex-wrap items-center gap-4">
               <Link
                 href="/register"
@@ -43,7 +42,6 @@ export default function HomePage() {
                 Sign in
               </Link>
             </div>
-
             <div className="grid gap-4 sm:grid-cols-3">
               {highlights.map((item) => (
                 <article key={item.title} className="rounded-2xl border border-[#edd4b7] bg-[#fff6ea] p-4">
