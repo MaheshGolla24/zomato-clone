@@ -1,91 +1,107 @@
 "use client";
 
-import React, { useState } from "react";
+import { useState } from "react";
+import API from "@/lib/api";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 export default function LoginPage() {
-    const [username, setUsername] = useState("");
-    const [password, setPassword] = useState("");
-    const [loading, setLoading] = useState(false);
+  const router = useRouter();
 
-    const handleLogin = async () => {
-        setLoading(true);
+  const [form, setForm] = useState({
+    username: "",
+    password: "",
+  });
 
-        try {
-            const res = await fetch("http://127.0.0.1:8000/api/auth/login/", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                },
-                body: JSON.stringify({
-                    username,
-                    password,
-                }),
-            });
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-            const data = await res.json();
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setLoading(true);
+    setError("");
 
-            if (!res.ok) {
-                throw new Error(data.detail || "Login failed");
-            }
+    try {
+      const res = await API.post("/auth/login/", form);
 
-            // ✅ Save token
-            localStorage.setItem("access", data.access);
-            localStorage.setItem("refresh", data.refresh);
+      // Save JWT
+      localStorage.setItem("token", res.data.access);
 
-            // ✅ Redirect
-            window.location.href = "/dashboard";
-        } catch (error: any) {
-            alert(error.message);
-        } finally {
-            setLoading(false);
-        }
-    };
+      // Redirect after login
+      router.push("/");
+    } catch {
+      setError("Invalid credentials");
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    return (
-        <div className="h-screen flex items-center justify-center bg-gray-100">
-            <div className="bg-white w-[400px] p-8 rounded-2xl shadow-xl">
-
-                <h1 className="text-3xl font-bold text-center mb-6">
-                    🍔 Food Delivery
-                </h1>
-
-                <p className="text-center text-gray-500 mb-6">
-                    Login to your account
-                </p>
-
-                {/* Username */}
-                <input
-                    type="text"
-                    placeholder="Username"
-                    className="w-full p-3 border rounded-lg mb-4 focus:outline-none focus:ring-2 focus:ring-black"
-                    value={username}
-                    onChange={(e) => setUsername(e.target.value)}
-                />
-
-                {/* Password */}
-                <input
-                    type="password"
-                    placeholder="Password"
-                    className="w-full p-3 border rounded-lg mb-6 focus:outline-none focus:ring-2 focus:ring-black"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                />
-
-                {/* Button */}
-                <button
-                    onClick={handleLogin}
-                    disabled={loading}
-                    className="w-full bg-black text-white p-3 rounded-lg hover:bg-gray-800 transition"
-                >
-                    {loading ? "Logging in..." : "Login"}
-                </button>
-                <p className="text-center text-sm mt-4">
-                    Don’t have an account?{" "}
-                    <a href="/register" className="text-blue-500">
-                        Register
-                    </a>
-                </p>
-            </div>
+  return (
+    <main className="flex min-h-screen items-center justify-center px-4 py-12 text-[#2a211d]">
+      <section className="w-full max-w-5xl overflow-hidden rounded-4xl border border-[#f0dcc4] bg-[#fffdf9]/90 shadow-[0_28px_70px_rgba(229,106,23,0.22)] backdrop-blur-sm lg:grid lg:grid-cols-2">
+        <div className="relative hidden bg-linear-to-br from-[#ffe6c4] via-[#ffd7a6] to-[#ffc680] p-8 lg:block lg:p-10">
+          <div className="absolute -left-10 -top-10 h-44 w-44 rounded-full bg-white/35 blur-2xl" aria-hidden />
+          <div className="relative space-y-6">
+            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#8f4d16]">Welcome back</p>
+            <h1 className="text-4xl font-black leading-tight text-[#402819]">Pick up where your cravings paused.</h1>
+            <p className="text-[#613f2a]">
+              Sign in to view recent orders, track riders live, and unlock your saved restaurants.
+            </p>
+          </div>
         </div>
-    );
+
+        <form onSubmit={handleSubmit} className="space-y-5 p-6 sm:p-8 lg:p-10">
+          <div className="space-y-2">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#9a4306]">Account access</p>
+            <h2 className="text-3xl font-extrabold">Sign in</h2>
+          </div>
+
+          <label className="block text-sm font-semibold text-[#6a5040]" htmlFor="username">
+            Username
+          </label>
+          <input
+            id="username"
+            type="text"
+            required
+            placeholder="Enter your username"
+            className="w-full rounded-xl border border-[#dfc2a2] bg-white px-4 py-3 outline-none transition focus:border-[#d06e2b] focus:ring-4 focus:ring-[#f8d7b6]"
+            onChange={(e) => setForm({ ...form, username: e.target.value })}
+          />
+
+          <label className="block text-sm font-semibold text-[#6a5040]" htmlFor="password">
+            Password
+          </label>
+          <input
+            id="password"
+            type="password"
+            required
+            placeholder="Enter your password"
+            className="w-full rounded-xl border border-[#dfc2a2] bg-white px-4 py-3 outline-none transition focus:border-[#d06e2b] focus:ring-4 focus:ring-[#f8d7b6]"
+            onChange={(e) => setForm({ ...form, password: e.target.value })}
+          />
+
+          {error && (
+            <p className="rounded-lg border border-[#efb8b3] bg-[#fdeceb] px-3 py-2 text-sm font-medium text-[#9c2b23]">
+              {error}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full rounded-xl bg-[#e56a17] px-4 py-3 font-semibold text-white transition hover:bg-[#bc4a00] disabled:cursor-not-allowed disabled:opacity-70"
+          >
+            {loading ? "Signing in..." : "Sign in"}
+          </button>
+
+          <p className="text-sm text-[#6f5848]">
+            New here?{" "}
+            <Link href="/register" className="font-semibold text-[#a44807] hover:underline">
+              Create an account
+            </Link>
+          </p>
+        </form>
+      </section>
+    </main>
+  );
 }
